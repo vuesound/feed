@@ -77,7 +77,7 @@ body{min-height:100vh;display:flex;justify-content:center}
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-stopped{overflow:hidden}
-.wd{opacity:0;transition:opacity .45s ease}
+.wd{opacity:0;transition:opacity .18s ease-out}
 
 </style>
 </head>
@@ -258,15 +258,17 @@ function typeIn(text){
     txt.appendChild(sp);if(i<words.length-1)txt.appendChild(document.createTextNode(" "));
   }
   txt.insertBefore(cur,spans[0]);
-  var dur=Math.max(380,Math.min(900,text.length*11)),t0=null,shown=0;
+  // each word lands on its own beat; longer words wait a touch longer, the whole line takes about a second
+  var times=[],acc=0,tot=0,gaps=words.map(function(w){return 55+6*w.length});
+  gaps.forEach(function(g){tot+=g});var sc=Math.min(1,1000/tot);
+  for(i=0;i<words.length;i++){times.push(acc);acc+=gaps[i]*sc}
+  var t0=null,shown=0;
   function frame(ts){
     if(tok!==typeTok)return;
     if(t0===null)t0=ts;
-    var p=Math.min(1,(ts-t0)/dur),n=Math.floor(p*text.length),k=0;
-    while(k<words.length&&starts[k]<=n)k++;
-    while(shown<k){spans[shown].style.opacity="1";shown++}
-    if(shown>0){var af=spans[shown-1];af.parentNode.insertBefore(cur,af.nextSibling)}
-    if(p<1){requestAnimationFrame(frame);return}
+    var el=ts-t0;
+    while(shown<words.length&&times[shown]<=el){spans[shown].style.opacity="1";var af=spans[shown];af.parentNode.insertBefore(cur,af.nextSibling);shown++}
+    if(shown<words.length){requestAnimationFrame(frame);return}
     setTimeout(function(){if(tok===typeTok)txt.textContent=text},480);
   }
   requestAnimationFrame(frame);
@@ -540,8 +542,8 @@ mainv.addEventListener("touchend",function(e){
 var bgf=$("bgf"),bgd=$("bgd"),bgdf=$("bgdf"),fxc=bgf.getContext("2d"),dxc=bgd.getContext("2d"),dfc=bgdf.getContext("2d"),gustV=0,gustX=0,lastT=0,NZ=null,bgRun=false,bgT=0,parts=[];
 function mkSprite(size,core){var c=document.createElement("canvas");c.width=c.height=size;var g=c.getContext("2d"),r=size/2,gr=g.createRadialGradient(r,r,0,r,r,r);gr.addColorStop(0,"rgba(255,246,232,1)");gr.addColorStop(core,"rgba(255,246,232,.55)");gr.addColorStop(1,"rgba(255,246,232,0)");g.fillStyle=gr;g.fillRect(0,0,size,size);return c}
 var SP={far:mkSprite(24,.25),mid:mkSprite(48,.12),near:mkSprite(96,.02)};
-var DL=[{k:"far",n:36,r:[.9,1.8],a:[.4,.8],v:[.006,.014],amp:.012},{k:"mid",n:20,r:[2,4],a:[.22,.45],v:[.012,.026],amp:.02},{k:"near",n:7,r:[9,18],a:[.07,.14],v:[.03,.055],amp:.035}];
-DL.forEach(function(L){for(var i=0;i<L.n;i++){var q=function(r){return r[0]+Math.random()*(r[1]-r[0])};parts.push({sp:SP[L.k],x:Math.random(),y:Math.random(),r:q(L.r),a:q(L.a),v:q(L.v),p:Math.random()*6.28,f:.25+Math.random()*1.1,amp:L.amp,par:L.k==="near"?1.6:L.k==="mid"?1:.6})}});
+var DL=[{k:"far",n:46,r:[.9,1.8],a:[.4,.8],v:[.006,.014],amp:.012},{k:"mid",n:26,r:[2,4],a:[.22,.45],v:[.012,.026],amp:.02},{k:"near",n:7,r:[9,18],a:[.07,.14],v:[.03,.055],amp:.035}];
+DL.forEach(function(L){for(var i=0;i<L.n;i++){var PAR=L.k==="near"?1.6:L.k==="mid"?1:.6,q=function(r){return r[0]+Math.random()*(r[1]-r[0])};parts.push({sp:SP[L.k],x:Math.random(),y:Math.random(),r:q(L.r),a:q(L.a),p:Math.random()*6.28,f:1.2+Math.random()*3.2,par:PAR,vy:(Math.random()*.016-.005)*PAR,vx:(Math.random()-.5)*.006*PAR})}});
 parts.forEach(function(p){p.front=p.sp===SP.near||(p.sp===SP.mid&&Math.random()<.3);p.gl=0});
 var BL=[[.25,.3,.7,.085,.05,.07],[.8,.6,.8,.07,.04,.05],[.4,.9,.7,.05,.06,.04]];
 var TA="29,155,240",TB="150,160,190",TK=1;
@@ -569,18 +571,25 @@ function drawFog(t){
 }
 function drawDust(t,dt){
   var w=innerWidth,h=innerHeight;dxc.clearRect(0,0,w,h);dfc.clearRect(0,0,w,h);
-  // a gust (set when the line changes) pushes the dust, then it settles back
   gustV+=(-3.5*gustX-1.6*gustV)*dt;gustX+=gustV*dt;
-  var wind=Math.sin(t*.09)*.025+Math.sin(t*.037+1)*.02+gustX;
+  // soft light from the top left. nothing draws the beam, you only see the dust that drifts through it
+  var ang=.98+Math.sin(t*.021)*.05,bx=Math.cos(ang),by=Math.sin(ang),ox=(.18+Math.sin(t*.017)*.06)*w,oy=-.05*h,bw=.2*Math.min(w,h*.8)+.1*w;
   for(var i=0;i<parts.length;i++){
-    var p=parts[i],yy=((p.y-t*p.v)%1+1)%1;
-    var xx=p.x+Math.sin(t*(.1+p.f*.08)+p.p)*p.amp+Math.sin(t*.045+p.p*3)*p.amp*1.5+wind*p.par;
-    xx=((xx%1)+1)%1;
-    var tw=.5+.5*Math.sin(t*p.f+p.p),e=Math.min(1,yy*7,(1-yy)*7);
-    // now and then a mote catches the light and glints
-    if(p.gl>.02)p.gl*=.94;else if(p.r<4&&Math.random()<.0006)p.gl=1;
-    var al=p.a*(.4+.6*tw*tw)*(1+p.gl*2.4)*e;if(al<.004)continue;
-    var c=p.front?dfc:dxc;c.globalAlpha=Math.min(1,al);c.drawImage(p.sp,xx*w-p.r,yy*h-p.r,p.r*2,p.r*2);
+    var p=parts[i];
+    // slow air currents (swirls), a little random wander, and the gust
+    var u=Math.sin(p.y*5.1+t*.11+p.p)*.007+Math.sin(p.x*3.3-t*.07)*.005+p.vx+gustX*.35;
+    var v=Math.cos(p.x*4.2+t*.09+p.p)*.005+p.vy;
+    p.x+=u*p.par*dt*3;p.y-=v*dt*3;
+    p.x+=(Math.random()-.5)*.00018*p.par;p.y+=(Math.random()-.5)*.00018*p.par;
+    if(p.x<-.05)p.x+=1.1;else if(p.x>1.05)p.x-=1.1;
+    if(p.y<-.05)p.y+=1.1;else if(p.y>1.05)p.y-=1.1;
+    var px=p.x*w,py=p.y*h,dist=Math.abs((px-ox)*by-(py-oy)*bx),lit=Math.exp(-(dist*dist)/(bw*bw));
+    // fibres tumble, so each mote flickers at its own pace
+    var fl=.62+.24*Math.sin(t*p.f+p.p)+.14*Math.sin(t*p.f*2.7+p.p*2);
+    if(p.gl>.02)p.gl*=.94;else if(p.r<4&&lit>.35&&Math.random()<.0009)p.gl=1;
+    var e=Math.min(1,(p.y+.05)*8,(1.05-p.y)*8,(p.x+.05)*8,(1.05-p.x)*8);
+    var al=p.a*(.1+.9*lit)*fl*(1+p.gl*2.2)*Math.max(0,e);if(al<.004)continue;
+    var cc=p.front?dfc:dxc;cc.globalAlpha=Math.min(1,al);cc.drawImage(p.sp,px-p.r,py-p.r,p.r*2,p.r*2);
   }
   dxc.globalAlpha=1;dfc.globalAlpha=1;
 }
