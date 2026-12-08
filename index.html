@@ -66,13 +66,19 @@ body{min-height:100vh;display:flex;justify-content:center}
 .pi button{background:none;border:0;color:#71767b;font:inherit;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:8px;flex:none}
 .pi button:hover{color:#1d9bf0}
 .empty{color:#71767b;font-size:15px;padding:30px 0}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d9bf0;color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast{white-space:nowrap;position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d9bf0;color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
+#toast.und.on{pointer-events:auto;cursor:pointer}
+@media (hover:none){#toast{padding:11px 18px;font-size:14px}}
 #bgf,#bgd,#bgdf{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
 #bgdf{z-index:3}
 .wrap{position:relative;z-index:1}
 .main{position:relative;touch-action:none}
 #txt{will-change:transform,opacity}
+.acts{gap:4px;margin-left:-10px}
+.acts .ib{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#71767b;transition:transform .35s cubic-bezier(.3,1.7,.5,1),color .25s ease;-webkit-tap-highlight-color:transparent}
+.acts .ib.dn{transform:scale(.82);color:#e7e9ea;transition:transform .07s ease,color .07s ease}
+.acts .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 .tut{font-size:12px;color:#536471;margin-top:18px;transition:opacity 1.2s}
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
@@ -91,10 +97,10 @@ html.lenis,html.lenis body{height:auto}
     <div id="txt" class="load" tabindex="0" role="button" aria-label="Copy this draft">thinking</div>
     <div id="msg" aria-live="polite"></div>
     <div class="acts">
-      <button id="bNext" tabindex="-1">another</button>
-      <button id="bUp" tabindex="-1">more like this</button>
-      <button id="bDown" tabindex="-1">less</button>
-      <button id="bPost" class="post" tabindex="-1">posted it</button>
+      <button id="bNext" class="ib" tabindex="-1" aria-label="another"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg></button>
+      <button id="bUp" class="ib" tabindex="-1" aria-label="more like this"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v8a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3a4 4 0 0 0 4-4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1-2 2h-7a3 3 0 0 1-3-3"/></svg></button>
+      <button id="bDown" class="ib" tabindex="-1" aria-label="less like this"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13v-8a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h3a4 4 0 0 1 4 4v1a2 2 0 0 0 4 0v-5h3a2 2 0 0 0 2-2l-1-5a2 3 0 0 0-2-2h-7a3 3 0 0 0-3 3"/></svg></button>
+      <button id="bPost" class="post ib" tabindex="-1" aria-label="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9h-1a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1"/><path d="M12 14v-11"/><path d="M9 6l3-3l3 3"/></svg></button>
     </div>
     <div class="tut" id="tut"></div>
   </div>
@@ -207,7 +213,13 @@ var txt=$("txt"),msg=$("msg"),toastEl=$("toast"),optsEl=$("opts"),pastEl=$("past
 
 $("date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toLowerCase();
 
-function toast(t){toastEl.textContent=t;toastEl.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){toastEl.classList.remove("on")},1600)}
+function toast(t,und){
+  var touch=window.matchMedia&&window.matchMedia("(hover: none)").matches;
+  toastEl.textContent=und?(touch?t+" · tap to undo":t+" (z to undo)"):t;
+  toastEl.classList.toggle("und",!!und);toastEl.classList.add("on");
+  clearTimeout(toast.t);toast.t=setTimeout(function(){toastEl.classList.remove("on","und")},und&&touch?3800:1600);
+}
+toastEl.onclick=function(){if(toastEl.classList.contains("und")){toastEl.classList.remove("on","und");undo()}};
 function setMsg(t){msg.textContent=t||""}
 function cat(c){return c.text.length<=70?"short":"long"}
 function fontById(id){for(var i=0;i<FONTS.length;i++)if(FONTS[i].id===id)return FONTS[i];return FONTS[0]}
@@ -219,7 +231,7 @@ function resetTxt(){var t=txt.style;t.transition="";t.transform="";t.opacity="";
 function go(kind,fn){
   if(busy)return;
   if(REDUCE||!state.cur){fn();return}
-  busy=true;exitKind=kind;gustV=.16;
+  busy=true;exitKind=kind;
   var t=txt.style,d=240;
   if(kind==="posted"){
     t.transition="text-shadow .3s ease";t.textShadow="0 0 18px rgba(29,155,240,.55)";
@@ -425,7 +437,7 @@ function log(status){
   if(state.col){state.col.doc(id).set({kind:"item",text:it.text,tags:it.tags,status:status,ts:it.ts}).catch(function(){setMsg("not saving right now.")})}
   renderOpts();
 }
-function act(status,label){if(!state.cur)return;log(status);toast(label+" (z to undo)");next()}
+function act(status,label){if(!state.cur)return;log(status);toast(label,true);next()}
 function undo(){
   var it=state.last;if(!it)return;
   state.items=state.items.filter(function(x){return x!==it});
@@ -503,10 +515,21 @@ function setView(v){
   if(lenis){if(v==="past")lenis.start();else lenis.stop()}
 }
 
+Array.prototype.forEach.call(document.querySelectorAll(".acts .ib"),function(b){
+  var dn=function(){b.classList.add("dn")},up=function(){b.classList.remove("dn")};
+  b.addEventListener("pointerdown",dn);b.addEventListener("pointerup",up);b.addEventListener("pointerleave",up);b.addEventListener("pointercancel",up);
+});
 $("bNext").onclick=function(e){e.currentTarget.blur();go("another",function(){if(state.cur)state.seen[state.cur.text.toLowerCase()]=1;next()})};
 $("bUp").onclick=function(e){e.currentTarget.blur();go("up",function(){act("up","more like this")})};
 $("bDown").onclick=function(e){e.currentTarget.blur();go("down",function(){act("down","less like this")})};
-$("bPost").onclick=function(e){e.currentTarget.blur();go("posted",function(){act("posted","logged as posted")})};
+$("bPost").onclick=function(e){
+  e.currentTarget.blur();
+  var c=state.cur;if(!c||busy)return;
+  var done=function(){go("posted",function(){act("posted","shared. logged as posted")})};
+  // share sheet where the phone has one, otherwise copy the line. cancelling the sheet logs nothing
+  if(navigator.share){navigator.share({text:c.text}).then(done,function(){})}
+  else{copyText(c.text);done()}
+};
 txt.onclick=function(){if(swiped)return;if(state.cur)copyText(state.cur.text)};
 $("tOpt").onclick=function(){var on=optsEl.classList.toggle("on");$("tOpt").classList.toggle("on",on);$("tOpt").setAttribute("aria-expanded",on?"true":"false")};
 $("tPast").onclick=function(){setView(state.view==="past"?"feed":"past")};
@@ -574,6 +597,12 @@ function drawDust(t,dt){
   gustV+=(-3.5*gustX-1.6*gustV)*dt;gustX+=gustV*dt;
   // soft light from the top left. nothing draws the beam, you only see the dust that drifts through it
   var ang=.98+Math.sin(t*.021)*.05,bx=Math.cos(ang),by=Math.sin(ang),ox=(.18+Math.sin(t*.017)*.06)*w,oy=-.05*h,bw=.2*Math.min(w,h*.8)+.1*w;
+  // the beam itself, very faint
+  var BEAM=.03,BL2=Math.hypot(w,h)*1.5;
+  dxc.save();dxc.translate(ox,oy);dxc.rotate(ang);
+  var bg2=dxc.createLinearGradient(0,-bw*1.7,0,bw*1.7);
+  for(var q=0;q<=10;q++){var ps=q/10,xq=(ps-.5)*3.4;bg2.addColorStop(ps,"rgba(255,246,232,"+(BEAM*Math.exp(-xq*xq)).toFixed(4)+")")}
+  dxc.fillStyle=bg2;dxc.fillRect(-BL2*.2,-bw*1.7,BL2,bw*3.4);dxc.restore();
   for(var i=0;i<parts.length;i++){
     var p=parts[i];
     // slow air currents (swirls), a little random wander, and the gust
