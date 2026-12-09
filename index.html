@@ -45,6 +45,15 @@ body{min-height:100vh;display:flex;justify-content:center}
 .hint{font-size:12px;color:#536471;margin-top:18px;transition:opacity .6s}
 .panel{display:none;border-top:1px solid #2f3336;padding:14px 0;margin-top:6px;font-size:13px;color:#71767b}
 .panel.on{display:block}
+#opts{max-height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#opts::-webkit-scrollbar{display:none}
+#opts .chips{gap:6px}
+.ogrp{display:flex;flex-wrap:wrap;gap:14px 32px;margin-top:14px}
+.taste{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.taste .row{margin:5px 0;gap:8px}
+.taste .n{width:auto;flex:0 0 92px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taste .b,.taste .f{height:3px}
+.onote{margin-top:12px;font-size:12px;color:#536471}
 .lab{margin:14px 0 8px}
 .lab:first-child{margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -66,6 +75,7 @@ body{min-height:100vh;display:flex;justify-content:center}
 .pi button{background:none;border:0;color:#71767b;font:inherit;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:8px;flex:none}
 .pi button:hover{color:#1d9bf0}
 .empty{color:#71767b;font-size:15px;padding:30px 0}
+#past .chips{margin-bottom:4px}
 #toast{white-space:nowrap;position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d9bf0;color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 #toast.und.on{pointer-events:auto;cursor:pointer}
@@ -92,7 +102,7 @@ html.lenis,html.lenis body{height:auto}
 <div class="wrap">
   <div class="top"><span class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 41a16 16 0 0 1 32 0z" fill="#e7e9ea"/><rect x="8" y="44" width="48" height="4" rx="2" fill="#71767b"/></svg><span id="date"></span></span><span class="r"><button class="tb ctl" id="tPast" aria-label="Past lines" title="past"></button><button class="tb ctl" id="tOpt" aria-label="Options" title="options" aria-expanded="false" aria-controls="opts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
   <div id="opts" class="panel" role="region" aria-label="options"></div>
-  <div id="past" role="region" aria-label="lines you posted"></div>
+  <div id="past" role="region" aria-label="past lines"></div>
   <div class="main" id="mainv">
     <div id="txt" class="load" tabindex="0" role="button" aria-label="Copy this draft">thinking</div>
     <div id="msg" aria-live="polite"></div>
@@ -477,39 +487,54 @@ function chip(label,sel,cls,fam,fn){
   b.textContent=label;if(fam)b.style.fontFamily=fam;b.onclick=fn;return b;
 }
 function lab(t){var d=document.createElement("div");d.className="lab";d.textContent=t;return d}
+var SHAPE_TAGS=["flip","reply","what-if","three-then-turn","me-when","mirror","two-step","two-things"];
 function renderOpts(){
-  var w=weights(),n={posted:0,up:0,down:0};
-  state.items.forEach(function(i){if(n[i.status]!==undefined)n[i.status]++});
+  var w=weights();
   optsEl.textContent="";
   optsEl.appendChild(lab("font"));
   var fc=document.createElement("div");fc.className="chips";
-  FONTS.forEach(function(f){fc.appendChild(chip(f.name,state.font===f.id,"",f.css,function(){state.font=f.id;applyFont();saveSettings();renderOpts()}))});
+  FONTS.forEach(function(f){fc.appendChild(chip(f.name,state.font===f.id,"sm",f.css,function(){state.font=f.id;applyFont();saveSettings();renderOpts()}))});
   optsEl.appendChild(fc);
-  optsEl.appendChild(lab("length"));
+  var g=document.createElement("div");g.className="ogrp";
+  var g1=document.createElement("div");g1.appendChild(lab("length"));
   var lc=document.createElement("div");lc.className="chips";
   LENS.forEach(function(l){lc.appendChild(chip(l[1],state.len===l[0],"sm","",function(){if(state.len===l[0])return;state.len=l[0];saveSettings();renderOpts();next()}))});
-  optsEl.appendChild(lc);
-  optsEl.appendChild(lab("background"));
+  g1.appendChild(lc);g.appendChild(g1);
+  var g2=document.createElement("div");g2.appendChild(lab("background"));
   var bc=document.createElement("div");bc.className="chips";
   [["on","on"],["off","off"]].forEach(function(l){bc.appendChild(chip(l[1],state.bg===l[0],"sm","",function(){state.bg=l[0];saveSettings();bgApply();renderOpts()}))});
-  optsEl.appendChild(bc);
-  optsEl.appendChild(lab("taste, how often each kind shows up"));
-  TAGS.slice().sort(function(a,b){return w[b]-w[a]}).forEach(function(k){
-    var r=document.createElement("div");r.className="row";
-    var a=document.createElement("span");a.className="n";a.textContent=k;
-    var b=document.createElement("span");b.className="b";
-    var f=document.createElement("span");f.className="f";f.style.width=Math.round(w[k])+"%";b.appendChild(f);
-    var v=document.createElement("span");v.className="v";v.textContent=Math.round(w[k]);
-    r.appendChild(a);r.appendChild(b);r.appendChild(v);optsEl.appendChild(r);
+  g2.appendChild(bc);g.appendChild(g2);
+  optsEl.appendChild(g);
+  optsEl.appendChild(lab("taste"));
+  var tg=document.createElement("div");tg.className="taste";
+  [TAGS.filter(function(k){return SHAPE_TAGS.indexOf(k)<0}),SHAPE_TAGS.filter(function(k){return TAGS.indexOf(k)>=0})].forEach(function(list){
+    var col=document.createElement("div");
+    list.sort(function(x,y){return w[y]-w[x]}).forEach(function(k){
+      var r=document.createElement("div");r.className="row";r.title=k+": "+Math.round(w[k]);
+      var n=document.createElement("span");n.className="n";n.textContent=k;
+      var bb=document.createElement("span");bb.className="b";
+      var f=document.createElement("span");f.className="f";f.style.width=Math.round(w[k])+"%";bb.appendChild(f);
+      r.appendChild(n);r.appendChild(bb);col.appendChild(r);
+    });
+    tg.appendChild(col);
   });
-  var c=document.createElement("div");c.className="cnt";
-  c.textContent="posted "+n.posted+" · more "+n.up+" · less "+n.down+". less only turns a kind down, never off.";
+  optsEl.appendChild(tg);
+  var c=document.createElement("div");c.className="onote";c.textContent="less only turns a kind down, never off.";
   optsEl.appendChild(c);
 }
+var pastTab="posted";
+var PAST=[["posted","posted","nothing posted yet. press right or swipe right after you tweet a line."],["up","more","nothing here yet. press up or swipe up on a line you want more of."],["down","less","nothing here yet. press down or swipe down on a line you want less of."]];
 function renderPast(){
   pastEl.textContent="";
-  var rows=state.items.filter(function(i){return i.status==="posted"});
-  if(!rows.length){var e=document.createElement("div");e.className="empty";e.textContent="nothing posted yet. press t on a line after you tweet it.";pastEl.appendChild(e);return}
+  var pc=document.createElement("div");pc.className="chips";
+  PAST.forEach(function(p){
+    var n=state.items.filter(function(i){return i.status===p[0]}).length;
+    pc.appendChild(chip(p[1]+" "+n,pastTab===p[0],"sm","",function(){if(pastTab===p[0])return;pastTab=p[0];renderPast()}));
+  });
+  pastEl.appendChild(pc);
+  var cur=PAST.filter(function(p){return p[0]===pastTab})[0];
+  var rows=state.items.filter(function(i){return i.status===pastTab});
+  if(!rows.length){var e=document.createElement("div");e.className="empty";e.textContent=cur[2];pastEl.appendChild(e);return}
   rows.forEach(function(it){
     var r=document.createElement("div");r.className="pi";
     var l=document.createElement("div");
@@ -521,7 +546,7 @@ function renderPast(){
   });
 }
 function setView(v){
-  state.view=v;
+  state.view=v;if(optsEl.classList.contains("on"))setOpts(false);
   $("mainv").style.display=v==="feed"?"":"none";
   pastEl.classList.toggle("on",v==="past");
   $("tPast").classList.toggle("on",v==="past");
@@ -551,13 +576,20 @@ $("bPost").onclick=function(e){
   else{copyText(c.text);done()}
 };
 txt.onclick=function(){if(swiped)return;if(state.cur)copyText(state.cur.text)};
-$("tOpt").onclick=function(){var on=optsEl.classList.toggle("on");$("tOpt").classList.toggle("on",on);$("tOpt").setAttribute("aria-expanded",on?"true":"false")};
+function setOpts(on){
+  optsEl.classList.toggle("on",on);$("tOpt").classList.toggle("on",on);$("tOpt").setAttribute("aria-expanded",on?"true":"false");
+  $("mainv").style.display=(!on&&state.view==="feed")?"":"none";
+  pastEl.classList.toggle("on",!on&&state.view==="past");
+  if(on)optsEl.scrollTop=0;
+}
+$("tOpt").onclick=function(){setOpts(!optsEl.classList.contains("on"))};
 $("tPast").onclick=function(){setView(state.view==="past"?"feed":"past")};
 document.addEventListener("keydown",function(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains("ctl"))return;
-  if(state.view!=="feed")return;
   var k=e.key;
+  if(optsEl.classList.contains("on")){if(k==="Escape")setOpts(false);return}
+  if(state.view!=="feed")return;
   if(k===" "||k==="Enter"){e.preventDefault();$("bNext").click()}
   else if(k==="ArrowLeft"){e.preventDefault();$("bNext").click()}
   else if(k==="ArrowRight"){e.preventDefault();$("bPost").click()}
