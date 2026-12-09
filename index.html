@@ -110,7 +110,7 @@ html.lenis,html.lenis body{height:auto}
 <script src="hope-lines.js"></script>
 <script>
 (function(){
-var BASE={"deadpan":70,"observation":70,"concrete image":60,"forward motion":60,"funny":55,"tender":45,"abstract":35,"advice":20,"cutesy":10};
+var BASE={"deadpan":70,"observation":70,"concrete image":60,"forward motion":60,"funny":55,"tender":45,"abstract":35,"advice":20,"cutesy":10,"flip":60,"reply":60,"what-if":60,"three-then-turn":60,"me-when":60,"mirror":60,"two-step":60,"two-things":60};
 var TAGS=Object.keys(BASE);
 var DELTA={posted:14,up:8,down:-6};
 var FONTS=[
@@ -235,18 +235,18 @@ function go(kind,fn){
   var t=txt.style,d=240;
   if(kind==="posted"){
     t.transition="text-shadow .3s ease";t.textShadow="0 0 18px rgba(29,155,240,.55)";
-    setTimeout(function(){t.transition="transform .45s cubic-bezier(.4,0,.2,1),opacity .4s ease,filter .4s ease,text-shadow .4s ease";t.transform="translateY(-40px)";t.opacity="0";t.filter="blur(5px)";t.textShadow="none"},300);
+    setTimeout(function(){t.transition="transform .45s cubic-bezier(.4,0,.2,1),opacity .4s ease,filter .4s ease,text-shadow .4s ease";t.transform="translateX(60px)";t.opacity="0";t.filter="blur(5px)";t.textShadow="none"},300);
     d=760;
   }else{
     t.transition="transform .24s ease,opacity .22s ease,filter .22s ease";
-    t.transform={another:"translateX(-60px)",up:"translateY(-34px)",down:"translateY(34px)"}[kind];
+    t.transform={another:"translateX(-60px)",back:"translateX(60px)",up:"translateY(-34px)",down:"translateY(34px)"}[kind];
     t.opacity="0";t.filter="blur(6px)";
   }
   setTimeout(function(){busy=false;fn()},d);
 }
 function enterAnim(){
   var t=txt.style;
-  var from=REDUCE?null:{another:"translateX(50px)",posted:"translateY(26px)",up:"translateY(30px)",down:"translateY(-30px)"}[exitKind];
+  var from=REDUCE?null:{another:"translateX(50px)",back:"translateX(-50px)",posted:"translateX(-50px)",up:"translateY(30px)",down:"translateY(-30px)"}[exitKind];
   exitKind=null;
   if(!from){resetTxt();return}
   t.transition="none";t.transform=from;t.opacity="0";t.filter="blur(6px)";t.textShadow="none";
@@ -417,8 +417,10 @@ function show(c){
   var left=state.queue.filter(function(x){return state.len==="any"||cat(x)===state.len}).length;
   if(left<3)fetchMore();
 }
+var prevs=[],fwds=[];
 function next(){
-  var c=pick();
+  if(state.cur){prevs.push(state.cur);if(prevs.length>30)prevs.shift()}
+  var c=fwds.length?fwds.pop():pick();
   if(c){show(c);return}
   state.cur=null;typeTok++;resetTxt();txt.classList.add("load");txt.textContent="thinking";
   fetchMore().then(function(){
@@ -433,15 +435,30 @@ function log(status){
   var id="t"+Date.now()+Math.floor(Math.random()*1000);
   var it={text:c.text,tags:c.tags,status:status,ts:Date.now(),id:id};
   state.seen[c.text.toLowerCase()]=1;
-  state.items.unshift(it);state.last=it;
+  state.items.unshift(it);state.last=it;c.it=it;
   if(state.col){state.col.doc(id).set({kind:"item",text:it.text,tags:it.tags,status:status,ts:it.ts}).catch(function(){setMsg("not saving right now.")})}
   renderOpts();
 }
 function act(status,label){if(!state.cur)return;log(status);toast(label,true);next()}
+function back(){
+  if(busy)return;
+  if(!prevs.length){toast("nothing before this");return}
+  go("back",function(){
+    var p=prevs.pop();
+    if(state.cur)fwds.push(state.cur);
+    if(p.it){var it=p.it;state.items=state.items.filter(function(x){return x!==it});
+      if(state.col)state.col.doc(it.id).delete().catch(function(){});
+      if(state.last===it)state.last=null;p.it=null;renderOpts()}
+    delete state.seen[p.text.toLowerCase()];
+    show(p);
+  });
+}
 function undo(){
   var it=state.last;if(!it)return;
   state.items=state.items.filter(function(x){return x!==it});
   delete state.seen[it.text.toLowerCase()];
+  if(state.cur)fwds.push(state.cur);
+  if(prevs.length&&prevs[prevs.length-1].text===it.text)prevs.pop();
   state.queue.unshift({text:it.text,tags:it.tags});
   if(state.col)state.col.doc(it.id).delete().catch(function(){});
   state.last=null;renderOpts();toast("undone");
@@ -527,7 +544,10 @@ $("bPost").onclick=function(e){
   var c=state.cur;if(!c||busy)return;
   var done=function(){go("posted",function(){act("posted","shared. logged as posted")})};
   // share sheet where the phone has one, otherwise copy the line. cancelling the sheet logs nothing
-  if(navigator.share){navigator.share({text:c.text}).then(done,function(){})}
+  var t=txt.style;
+  if(navigator.share&&!REDUCE){t.transition="transform .2s ease,text-shadow .3s ease";t.transform="translateX(14px)";t.textShadow="0 0 18px rgba(29,155,240,.55)"}
+  var cancel=function(){t.transition="transform .3s cubic-bezier(.2,.8,.2,1),text-shadow .3s ease";t.transform="none";t.textShadow="none";setTimeout(function(){t.transition=""},320)};
+  if(navigator.share){navigator.share({text:c.text}).then(done,cancel)}
   else{copyText(c.text);done()}
 };
 txt.onclick=function(){if(swiped)return;if(state.cur)copyText(state.cur.text)};
@@ -539,6 +559,9 @@ document.addEventListener("keydown",function(e){
   if(state.view!=="feed")return;
   var k=e.key;
   if(k===" "||k==="Enter"){e.preventDefault();$("bNext").click()}
+  else if(k==="ArrowLeft"){e.preventDefault();$("bNext").click()}
+  else if(k==="ArrowRight"){e.preventDefault();$("bPost").click()}
+  else if(k==="Backspace"){e.preventDefault();back()}
   else if(k==="ArrowUp"){e.preventDefault();$("bUp").click()}
   else if(k==="ArrowDown"){e.preventDefault();$("bDown").click()}
   else if(k==="t"||k==="T"){$("bPost").click()}
