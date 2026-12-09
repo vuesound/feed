@@ -136,7 +136,7 @@ html.lenis,html.lenis body{height:auto}
 </div>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="hope-lines.js"></script>
+<script>if(!/\.github\.io$/.test(location.hostname))document.write('<script src="hope-lines.js"><\/script>')</script>
 <script>
 (function(){
 var BASE={"deadpan":70,"observation":70,"concrete image":60,"forward motion":60,"funny":55,"tender":45,"abstract":35,"advice":20,"cutesy":10,"flip":60,"reply":60,"what-if":60,"three-then-turn":60,"me-when":60,"mirror":60,"two-step":60,"two-things":60};
@@ -221,31 +221,38 @@ var BANK=[
 ["i'm starting to think the odds are better than they sound","deadpan,forward motion"],
 ["you've been doing it the hard way and it's still working. imagine when it gets easier","funny,forward motion"]
 ];
-var EXTRA=0;
-if(/\.github\.io$/.test(location.hostname)){
-  try{var gx=new XMLHttpRequest();gx.open("GET","https://gist.githubusercontent.com/vuesound/d36feb0a734e37b6abf5e6d7b4115ab2/raw/feed-lines-tagged.json?t="+Math.floor(Date.now()/600000),false);gx.send();
-    if(gx.status===200){var gj=JSON.parse(gx.responseText);if(Array.isArray(gj))window.HOPE_LINES=gj}
-  }catch(e){}
-}
-(function(){
-  var h=window.HOPE_LINES;if(!Array.isArray(h))return;
+var EXTRA=0,ONPAGES=/\.github\.io$/.test(location.hostname);
+function addLines(h){
+  if(!Array.isArray(h))return;
   var have={};BANK.forEach(function(b){have[b[0].toLowerCase()]=1});
   h.forEach(function(b){
     if(!Array.isArray(b)||typeof b[0]!=="string")return;
     var t=b[0].trim();if(!t||have[t.toLowerCase()])return;
     have[t.toLowerCase()]=1;BANK.push([t,typeof b[1]==="string"?b[1]:"observation",1]);EXTRA++;
   });
-})();
+}
+addLines(window.HOPE_LINES);
+// on the phone page: use the list saved last time right away, then fetch the fresh one without making the page wait
+if(ONPAGES){
+  try{addLines(JSON.parse(localStorage.getItem("hopefeed-lines")||"null"))}catch(e){}
+  try{fetch("https://gist.githubusercontent.com/vuesound/d36feb0a734e37b6abf5e6d7b4115ab2/raw/feed-lines-tagged.json?t="+Math.floor(Date.now()/600000))
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(gj){if(!Array.isArray(gj))return;addLines(gj);try{localStorage.setItem("hopefeed-lines",JSON.stringify(gj))}catch(e){}})
+    .catch(function(){})}catch(e){}
+}
 var state={offline:false,queue:[],cur:null,items:[],col:null,sample:null,fetching:false,seen:{},last:null,dead:false,font:"inter",len:"any",view:"feed",bg:"on"};
 var $=function(i){return document.getElementById(i)};
 var txt=$("txt"),msg=$("msg"),toastEl=$("toast"),optsEl=$("opts"),pastEl=$("past");
 
-(function(){var t=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toLowerCase(),d=$("date");
+function todayStr(){return new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toLowerCase()}
+function drawDate(rise){var t=todayStr(),d=$("date");
   d.setAttribute("aria-label",t);d.textContent="";
   t.split("").forEach(function(ch,i){var e=document.createElement("i");e.style.setProperty("--i",i);e.setAttribute("aria-hidden","true");e.textContent=ch;d.appendChild(e)});
   // rises into view on load, like it slides up from behind an invisible edge (the line-rise idea, done in plain css)
-  if(!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){d.classList.add("rise");setTimeout(function(){d.classList.remove("rise")},1300)}
-})();
+  if(rise&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){d.classList.add("rise");setTimeout(function(){d.classList.remove("rise")},1300)}
+}
+drawDate(true);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&$("date").getAttribute("aria-label")!==todayStr())drawDate(false)});
 
 function toast(t,und){
   var touch=window.matchMedia&&window.matchMedia("(hover: none)").matches;
@@ -254,7 +261,7 @@ function toast(t,und){
   toastEl.classList.toggle("und",!!und);toastEl.classList.add("on");
   clearTimeout(toast.t);toast.t=setTimeout(function(){toastEl.classList.remove("on","und")},und&&touch?3800:1600);
 }
-toastEl.onclick=function(){if(toastEl.classList.contains("und")){toastEl.classList.remove("on","und");undo()}};
+toastEl.onclick=function(){if(busy)return;if(toastEl.classList.contains("und")){toastEl.classList.remove("on","und");undo()}};
 function setMsg(t){msg.textContent=t||""}
 function cat(c){return c.text.length<=70?"short":"long"}
 function fontById(id){for(var i=0;i<FONTS.length;i++)if(FONTS[i].id===id)return FONTS[i];return FONTS[0]}
@@ -385,7 +392,7 @@ function markShown(t){
   try{localStorage.setItem("hopefeed-shown",JSON.stringify(SHOWN))}catch(e){}
 }
 function offlineFill(){
-  function fresh(){return BANK.filter(function(b){var k=b[0].toLowerCase();return !state.seen[k]&&SHOWN.indexOf(k)<0&&!state.queue.some(function(q){return q.text===b[0]})})}
+  function fresh(){return BANK.filter(function(b){var k=b[0].toLowerCase();return !state.seen[k]&&SHOWN.indexOf(k)<0&&(state.len==="any"||cat({text:b[0]})===state.len)&&!state.queue.some(function(q){return q.text===b[0]})})}
   var un=fresh();
   if(un.length<6){
     var keep=state.cur?[state.cur.text.toLowerCase()]:[];
@@ -402,7 +409,8 @@ function makeLocal(){
   var viaServer=location.protocol==="http:";
   if(viaServer){
     try{var x=new XMLHttpRequest();x.open("GET","/api/data",false);x.send();
-      if(x.status===200){var j=JSON.parse(x.responseText);if(j&&typeof j==="object")store=j}
+      if(x.status!==200)throw 0;
+      var j=JSON.parse(x.responseText);if(!j||typeof j!=="object")throw 0;store=j;
     }catch(e){viaServer=false}
   }
   if(!viaServer)try{store=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){store={}}
@@ -461,7 +469,7 @@ function next(){
   fetchMore().then(function(){
     var d=pick();
     if(d)show(d);
-    else if(!state.dead){txt.classList.remove("load");txt.textContent="nothing came back. press space to try again."}
+    else if(!state.dead){txt.classList.remove("load");txt.textContent=(window.matchMedia&&window.matchMedia("(hover: none)").matches)?"nothing came back. tap ↻ to try again.":"nothing came back. press ← to try again."}
     else{txt.classList.remove("load");txt.textContent="paused"}
   });
 }
@@ -489,6 +497,7 @@ function back(){
   });
 }
 function undo(){
+  if(busy)return;
   var it=state.last;if(!it)return;
   state.items=state.items.filter(function(x){return x!==it});
   delete state.seen[it.text.toLowerCase()];
@@ -499,9 +508,10 @@ function undo(){
   state.last=null;renderOpts();toast("undone");
   show(state.queue.shift());
 }
-function copyText(t){
-  try{navigator.clipboard.writeText(t).then(function(){toast("copied")},function(){toast("couldn't copy. select the text.")})}
-  catch(e){toast("couldn't copy. select the text.")}
+function copyText(t,ok,fail){
+  function no(){toast("couldn't copy. select the text.");if(fail)fail()}
+  try{navigator.clipboard.writeText(t).then(function(){if(ok)ok();else toast("copied")},no)}
+  catch(e){no()}
 }
 function saveSettings(){
   try{localStorage.setItem("hopefeed",JSON.stringify({font:state.font,len:state.len,bg:state.bg}))}catch(e){}
@@ -523,7 +533,7 @@ function renderOpts(){
   var g=document.createElement("div");g.className="ogrp";
   var g1=document.createElement("div");g1.appendChild(lab("length"));
   var lc=document.createElement("div");lc.className="chips";
-  LENS.forEach(function(l){lc.appendChild(chip(l[1],state.len===l[0],"sm","",function(){if(state.len===l[0])return;state.len=l[0];saveSettings();renderOpts();next()}))});
+  LENS.forEach(function(l){lc.appendChild(chip(l[1],state.len===l[0],"sm","",function(){if(state.len===l[0])return;state.len=l[0];while(fwds.length)state.queue.unshift(fwds.pop());saveSettings();renderOpts();next()}))});
   g1.appendChild(lc);g.appendChild(g1);
   var g2=document.createElement("div");g2.appendChild(lab("background"));
   var bc=document.createElement("div");bc.className="chips";
@@ -579,7 +589,7 @@ function setView(v){
   $("tPast").setAttribute("aria-label",v==="past"?"Back to the feed":"Past lines");
   $("tPast").title=v==="past"?"back":"past";
   if(v==="past")renderPast();
-  if(lenis){if(v==="past")lenis.start();else lenis.stop()}
+  if(lenis){if(v==="past"){lenis.start();lenisLoop()}else lenis.stop()}
 }
 
 Array.prototype.forEach.call(document.querySelectorAll(".acts .ib"),function(b){
@@ -598,9 +608,9 @@ $("bPost").onclick=function(e){
   if(navigator.share&&!REDUCE){t.transition="transform .2s ease,text-shadow .3s ease";t.transform="translateX(14px)";t.textShadow="0 0 18px rgba(29,155,240,.55)"}
   var cancel=function(){t.transition="transform .3s cubic-bezier(.2,.8,.2,1),text-shadow .3s ease";t.transform="none";t.textShadow="none";setTimeout(function(){t.transition=""},320)};
   if(navigator.share){navigator.share({text:c.text}).then(done,cancel)}
-  else{copyText(c.text);done()}
+  else{copyText(c.text,done)}
 };
-txt.onclick=function(){if(swiped)return;if(state.cur)copyText(state.cur.text)};
+txt.onclick=function(){if(state.cur)copyText(state.cur.text)};
 function hideToast(){clearTimeout(toast.t);toastEl.classList.remove("on","und")}
 function setOpts(on){
   if(on)hideToast();
@@ -619,9 +629,12 @@ $("home").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "
 $("tPast").onclick=function(){setView(state.view==="past"?"feed":"past")};
 document.addEventListener("keydown",function(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return;
-  var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains("ctl"))return;
-  var k=e.key;
+  var ae=document.activeElement,k=e.key;
   if(optsEl.classList.contains("on")){if(k==="Escape")setOpts(false);return}
+  if(k===" "||k==="Enter"){
+    if(ae&&ae.classList&&ae.classList.contains("ctl"))return;
+    if(ae===txt&&state.view==="feed"){e.preventDefault();if(state.cur)copyText(state.cur.text);return}
+  }
   if(state.view!=="feed")return;
   if(k===" "||k==="Enter"){e.preventDefault();$("bNext").click()}
   else if(k==="ArrowLeft"){e.preventDefault();$("bNext").click()}
@@ -652,15 +665,16 @@ function hapticSwipe(){
   if(!IOS)return;
   try{if(!hapSw){var l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);l.style.display="none";l.setAttribute("aria-hidden","true");document.body.appendChild(l);hapSw=l}hapSw.click()}catch(e){}
 }
-var sx=0,sy=0,swiped=false,tutOn=false;
+var sx=0,sy=0,tutOn=false;
 var mainv=$("mainv"),tutEl=$("tut");
 try{var f0=localStorage.getItem("hopefeed-tut");if(!f0){f0=String(Date.now());localStorage.setItem("hopefeed-tut",f0)}
   var left0=30000-(Date.now()-(+f0));
   if(left0>0){tutOn=true;tutEl.textContent=(window.matchMedia&&window.matchMedia("(hover: none)").matches)?"swipe ← another · → posted · ↑ more · ↓ less":"← another · → posted · ↑ more · ↓ less · backspace goes back";setTimeout(function(){tutOn=false;tutEl.style.opacity="0"},left0)}}catch(e){}
 // flick only: nothing follows your finger, the action fires when you let go
-mainv.addEventListener("touchstart",function(e){var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+var multi=false;
+mainv.addEventListener("touchstart",function(e){if(e.touches.length>1){multi=true;return}multi=false;var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY},{passive:true});
 mainv.addEventListener("touchend",function(e){
-  if(state.view!=="feed")return;
+  if(multi||state.view!=="feed")return;
   var tg=e.target;if(tg&&tg.closest&&tg.closest("button"))return;
   var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.max(Math.abs(dx),Math.abs(dy))<70)return;
@@ -748,7 +762,9 @@ window.addEventListener("resize",bgApply);
 
 // smooth scroll for the past view only
 var lenis=null;
-try{if(window.Lenis&&!REDUCE){lenis=new Lenis({lerp:.1});lenis.stop();(function r(t){if(state.view==="past")lenis.raf(t);requestAnimationFrame(r)})(0)}}catch(e){lenis=null}
+try{if(window.Lenis&&!REDUCE){lenis=new Lenis({lerp:.1});lenis.stop();}}catch(e){lenis=null}
+var lenisRun=false;
+function lenisLoop(){if(!lenis||lenisRun)return;lenisRun=true;(function r(t){if(state.view!=="past"){lenisRun=false;return}lenis.raf(t);requestAnimationFrame(r)})(performance.now())}
 
 function withTimeout(p,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error("timeout"))},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
 
