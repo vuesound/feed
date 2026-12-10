@@ -49,11 +49,11 @@ body{min-height:100vh;display:flex;justify-content:center}
 #date{display:inline-block;overflow:hidden;vertical-align:middle;padding:0 4px 1px 0;margin-right:-4px}
 #date.rise i{animation:dRise 1s cubic-bezier(.16,1,.3,1) .1s both}
 @keyframes dRise{from{transform:translateY(110%)}to{transform:translateY(0)}}
-.cur{display:inline-block;width:2px;height:.95em;background:#1d9bf0;vertical-align:-.1em;margin:0 -2px 0 0;animation:bl 1s steps(2) infinite}
+.wd.cur{box-shadow:2px 0 0 #1d9bf0;animation:blc 1s steps(2) infinite}@keyframes blc{50%{box-shadow:2px 0 0 transparent}}
 .rest{opacity:0}
 @keyframes p{50%{opacity:.4}}
 @keyframes bl{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#txt.load,.cur{animation:none}}
+@media (prefers-reduced-motion:reduce){#txt.load,.wd.cur{animation:none}}
 #msg{font-size:13px;color:#71767b;min-height:20px;margin-top:10px}
 .acts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:22px}
 .acts button{background:none;border:0;padding:8px 0;font:inherit;font-size:15px;color:#71767b;cursor:pointer;border-radius:6px}
@@ -323,13 +323,12 @@ function typeIn(text){
   txt.setAttribute("aria-label","Copy: "+text);
   if(REDUCE){txt.textContent=text;return}
   var words=text.split(" "),spans=[],starts=[],pos=0,i;
-  var cur=document.createElement("span");cur.className="cur";
+  
   for(i=0;i<words.length;i++){
     var sp=document.createElement("span");sp.className="wd";sp.textContent=words[i];
     spans.push(sp);starts.push(pos);pos+=words[i].length+1;
     txt.appendChild(sp);if(i<words.length-1)txt.appendChild(document.createTextNode(" "));
   }
-  txt.insertBefore(cur,spans[0]);
   // each word lands on its own beat; longer words wait a touch longer, the whole line takes about a second
   var times=[],acc=0,tot=0,gaps=words.map(function(w){return 55+6*w.length});
   gaps.forEach(function(g){tot+=g});var sc=Math.min(1,1000/tot);
@@ -339,9 +338,9 @@ function typeIn(text){
     if(tok!==typeTok)return;
     if(t0===null)t0=ts;
     var el=ts-t0;
-    while(shown<words.length&&times[shown]<=el){spans[shown].style.opacity="1";var af=spans[shown];af.parentNode.insertBefore(cur,af.nextSibling);shown++}
+    while(shown<words.length&&times[shown]<=el){spans[shown].style.opacity="1";if(shown)spans[shown-1].classList.remove("cur");spans[shown].classList.add("cur");shown++}
     if(shown<words.length){requestAnimationFrame(frame);return}
-    setTimeout(function(){if(tok===typeTok)txt.textContent=text},480);
+    setTimeout(function(){if(tok===typeTok)spans[spans.length-1].classList.remove("cur")},480);
   }
   requestAnimationFrame(frame);
 }
@@ -600,9 +599,10 @@ function renderOpts(){
   optsEl.appendChild(g);
   optsEl.appendChild(lab("taste"));
   var tg=document.createElement("div");tg.className="taste";
-  [TAGS.filter(function(k){return SHAPE_TAGS.indexOf(k)<0}),SHAPE_TAGS.filter(function(k){return TAGS.indexOf(k)>=0})].forEach(function(list){
+  var kinds=TAGS.filter(function(k){return SHAPE_TAGS.indexOf(k)<0}).sort(function(x,y){return w[y]-w[x]}),half=Math.ceil(kinds.length/2);
+  [kinds.slice(0,half),kinds.slice(half)].forEach(function(list){
     var col=document.createElement("div");
-    list.sort(function(x,y){return w[y]-w[x]}).forEach(function(k){
+    list.forEach(function(k){
       var r=document.createElement("div");r.className="row";r.title=k+": "+Math.round(w[k]);
       var n=document.createElement("span");n.className="n";n.textContent=k;
       var bb=document.createElement("span");bb.className="b";
