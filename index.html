@@ -262,7 +262,7 @@ body:has(.panel.on,#past.on) #valley {opacity:.18}
 }
 .acts::before {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
-  background:radial-gradient(ellipse 75px 54px at var(--shine,20%) -10%,#ffffff29,transparent),
+  background:radial-gradient(ellipse 75px 54px at var(--shine,24%) -10%,#ffffff29,transparent),
              linear-gradient(155deg,#f7fbff18,#c6e0ff03 57%,#cbe4ff15),#07122054;
   -webkit-backdrop-filter:blur(13px) saturate(135%);
   backdrop-filter:blur(13px) saturate(135%);
@@ -273,7 +273,8 @@ body:has(.panel.on,#past.on) #valley {opacity:.18}
 .acts .ib::after {top:calc(100% + 10px)}
 .tut {margin-top:15px}
 @media(hover:hover){
-  .acts .ib:hover svg {filter:drop-shadow(0 0 4px #fff8)}
+  .acts .ib svg {transition:filter .24s ease}
+  .acts .ib:hover svg {filter:drop-shadow(0 0 3px #ffffff52)}
 }
 @media(prefers-reduced-transparency:reduce){
   .acts::before {background:#192536;backdrop-filter:none}
@@ -1792,13 +1793,42 @@ photo.addEventListener("error",function(){
 // A damped pan gives the close foliage more travel than the skyline.
 var camera={x:0,y:0,targetX:0,targetY:0};
 var actions=document.querySelector(".acts"),shinePosition=.24,cameraX=0,cameraY=0;
+// Drive both the CSS reflection and shader glint from one damped position.
+var shineTarget=.24,shineVelocity=0,shineFrame=0,shineTime=0;
+function animateShine(now){
+  var dt=Math.min(.032,Math.max(0,(now-shineTime)/1000));
+  shineTime=now;
+  var offset=shinePosition-shineTarget;
+  var rate=14;
+  var decay=Math.exp(-rate*dt);
+  var slope=shineVelocity+rate*offset;
+  shinePosition=shineTarget+(offset+slope*dt)*decay;
+  shineVelocity=(shineVelocity-rate*slope*dt)*decay;
+  if(REDUCE||Math.abs(shinePosition-shineTarget)<.0005&&Math.abs(shineVelocity)<.005){
+    shinePosition=REDUCE ? .24 : shineTarget;
+    shineVelocity=0;
+    shineFrame=0;
+  }else{
+    shineFrame=requestAnimationFrame(animateShine);
+  }
+  actions.style.setProperty("--shine",shinePosition*100+"%");
+}
+function aimShine(target){
+  shineTarget=target;
+  if(!shineFrame&&shinePosition!==target){
+    shineTime=performance.now();
+    shineFrame=requestAnimationFrame(animateShine);
+  }
+}
 actions.addEventListener("pointermove",function(e){
-  if(REDUCE||e.pointerType!=="mouse")return;
+  if(REDUCE||version!=="chatgpt"||e.pointerType!=="mouse")return;
   var box=actions.getBoundingClientRect();
-  shinePosition=limit((e.clientX-box.left)/box.width);
-  actions.style.setProperty("--shine",(e.clientX-box.left)+"px");
+  if(box.width)aimShine(.12+.76*limit((e.clientX-box.left)/box.width));
 });
-actions.addEventListener("pointerleave",function(){shinePosition=.24;actions.style.removeProperty("--shine")});
+function restShine(){aimShine(.24)}
+actions.addEventListener("pointerleave",restShine);
+actions.addEventListener("pointercancel",restShine);
+window.addEventListener("blur",restShine);
 function recenter(){
   camera.targetX=0;camera.targetY=0;
 }
@@ -1862,7 +1892,7 @@ function bgApply(){
   }
 }
 window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change",function(e){
-  REDUCE=e.matches;bgApply();
+  REDUCE=e.matches;restShine();bgApply();
 });
 document.addEventListener("visibilitychange",bgApply);
 window.addEventListener("resize",bgApply);
@@ -1883,10 +1913,21 @@ function init(){
     if(s.weather)state.weather=s.weather;
     if(s.light)state.light=s.light;
     if(s.version==="claude")version="claude";
-    if(sceneOptions.chatgpt.some(function(option){return option[0]===s.bg}))backgrounds.chatgpt=s.bg;
+    // Before the version switcher, "on" was the generic background toggle.
+    if(s.bg==="on"&&!s.version)backgrounds.chatgpt="valley";
+    else if(sceneOptions.chatgpt.some(function(option){return option[0]===s.bg}))backgrounds.chatgpt=s.bg;
     if(s.claudeBg==="off"||(!s.version&&s.bg==="off"))backgrounds.claude="off";
   }catch(e){}
+  var url=new URL(location.href);
+  var openK2=url.searchParams.get("scene")==="k2";
+  if(openK2){
+    version="chatgpt";
+    backgrounds.chatgpt="valley";
+    url.searchParams.delete("scene");
+    try{history.replaceState(history.state,"",url.href)}catch(e){}
+  }
   $("tPast").innerHTML=ICON_CLOCK;hapticTrigger($("tPast"));applyVersion();
+  if(openK2)saveLocalSettings();
   applyFont();renderOpts();
   var loadSaved=Promise.resolve();
   if(window.claude&&window.claude.use){
