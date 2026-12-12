@@ -367,8 +367,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <script>if(!/\.github\.io$/.test(location.hostname))document.write('<script src="hope-lines.js"><\/script>')</script>
 <script>
 (function(){
-var BASE={"deadpan":70,"observation":70,"concrete image":60,"forward motion":60,"funny":55,"tender":45,"abstract":35,"advice":20,"cutesy":10,"flip":60,"reply":60,"what-if":60,"three-then-turn":60,"me-when":60,"mirror":60,"two-step":60,"two-things":60};
-var TAGS=Object.keys(BASE);
+var MOODS=["hopeful","deep","quietly funny","bittersweet"];
+var TOPICS=["gratitude","approval","beginnings","memory","time","nostalgia","ambition","uncertainty","tomorrow","friendship","change","belonging","courage"];
+var TAGS=MOODS.concat(TOPICS);
 var DELTA={posted:14,up:8,down:-6};
 var FONTS=[
 {id:"inter",name:"Inter",css:"'Inter',system-ui,sans-serif",s:1},
@@ -385,69 +386,108 @@ var FONTS=[
 var LENS=[["any","any"],["short","short"],["long","longer"]];
 var ICON_CLOCK='<svg class="px" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.8v3.5h3.5 M2.5 6a5.6 5.6 0 1 1 .1 4.3 M8 4.6v3.7l2.5 1.3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var ICON_BACK='<svg class="px" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8h-11 M7.5 3 2.5 8l5 5" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-var LOVED=[
-"the road is longer than the plan. keep going.",
-"not everything has to make sense yet. some of it just has to keep going",
-"it gets less embarrassing to want things the longer you do it",
-"unrealistic goals are just realistic goals that haven't happened yet",
-"the plan is to keep showing up until it works. not a good plan. only plan",
-"told myself \"one more try\" like nine times and the ninth one worked. so statistically, one more try",
-"still here. still trying. still annoyingly optimistic about it",
-"everything i wanted was on the other side of being embarrassing for a while"
-];
 var BANK=[
-["the road is longer than the plan. keep going.","observation,forward motion"],
-["not everything has to make sense yet. some of it just has to keep going","observation,forward motion"],
-["it gets less embarrassing to want things the longer you do it","observation,deadpan"],
-["unrealistic goals are just realistic goals that haven't happened yet","deadpan,forward motion"],
-["the plan is to keep showing up until it works. not a good plan. only plan","deadpan,observation"],
-["still here. still trying. still annoyingly optimistic about it","deadpan,forward motion"],
-["everything i wanted was on the other side of being embarrassing for a while","observation,deadpan"],
-["somehow every time i thought it was over it turned into a different, slightly better problem","deadpan,observation"],
-["weird how a bad month looks small from the next one","observation"],
-["nobody posts the part where they sat in the car for ten minutes and then went in anyway","concrete image,tender"],
-["i don't know how it works out. i just know i'm not done","deadpan,forward motion"],
-["the email you keep almost sending is probably worth sending","observation,forward motion"],
-["a lot of good ideas started as bad ideas you didn't talk yourself out of","observation,funny"],
-["you can still be proud of a draft","tender,observation"],
-["growth is mostly getting annoyed at the same mistake in a calmer way","funny,observation"],
-["i get a little more stubborn every year and it has honestly been working","funny,forward motion"],
-["gonna be fine. not today maybe. but there's a today after this one","forward motion,deadpan"],
-["i have been wrong about how bad it would get every single time","deadpan,observation"],
-["one day you'll tell someone how bad this felt and they won't believe you","forward motion,observation"],
-["the lights in the next room are already on. you just haven't walked in yet","concrete image,forward motion"],
-["it was never going to happen on the first try. that's why there's a second","deadpan,observation"],
-["you're closer than it felt at the part where it felt the farthest","observation,tender"],
-["nobody's ahead of you. they just started in a different spot","observation"],
-["some seeds don't do anything for a year and then it's a whole tree","concrete image,forward motion"],
-["a lot of my best days started with me not wanting to get out of bed","observation,deadpan"],
-["the version of this where it works is just a few stubborn mornings away","forward motion,concrete image"],
-["i can't see the whole staircase. i just keep finding the next step","concrete image,forward motion"],
-["you keep surviving weeks you were sure you couldn't. the data is on your side","deadpan,tender"],
-["there will be a morning where this is boring to you","forward motion,deadpan"],
-["every road feels long right up until you look back at it","observation,concrete image"],
-["the best parts of my life weren't on the plan","observation,tender"],
-["give it a month. i'm serious. give it a month","deadpan,advice"],
-["i'm starting to think the odds are better than they sound","deadpan,forward motion"],
-["you've been doing it the hard way and it's still working. imagine when it gets easier","funny,forward motion"]
+["i hope i never get too used to what i used to wish for.","hopeful,gratitude"],
+["somewhere along the way i stopped checking if they were proud of me.","deep,approval"],
+["i miss being bad at something i loved enough to keep doing.","bittersweet,beginnings"],
+["there are people who remember a version of you that you've completely forgotten.","deep,memory"],
+["i used to wonder when my life would start. i was already in it.","bittersweet,time"],
+["some of my favorite memories are from years i thought were going nowhere.","bittersweet,nostalgia"],
+["i want to be there when all this effort finally starts making sense.","hopeful,ambition"],
+["the last time i was this uncertain, life surprised me.","hopeful,uncertainty"],
+["i think i'll give tomorrow the benefit of the doubt.","hopeful,tomorrow"],
+["we've been meaning to catch up for so long we're going to need a weekend.","quietly funny,friendship"],
+["i can tell i've changed by how much sooner i say i'm sorry.","deep,change"],
+["one of these days someone will save you a seat out of habit.","hopeful,belonging"],
+["i remember the laugh better than the joke. i'm glad it's that way round.","bittersweet,memory"],
+["i've been wrong about enough disasters to feel a little optimistic.","quietly funny,uncertainty"],
+["the nicest part of a long friendship is how little explaining it takes.","deep,friendship"],
+["it used to take me a week to feel like myself again. this time it took an afternoon.","hopeful,change"],
+["we were all in such a hurry to get out of that classroom.","bittersweet,nostalgia"],
+["would i still want it if i had to keep the good news to myself?","deep,ambition"],
+["my five year plan is starting to look like a rough estimate.","quietly funny,time"],
+["some of the best people in your life are still strangers.","hopeful,beginnings"],
+["we used to talk every day. now i get the big news. i'm glad i still get the big news.","bittersweet,friendship"],
+["i keep finding my friends in the words i use.","deep,gratitude"],
+["i finally asked. all that fear, and they were glad i did.","hopeful,courage"],
+["apparently i do like change once it's about six months old.","quietly funny,change"],
+["the photos are all of the trip. what i miss is the drive there.","bittersweet,time"],
+["it took me a long time to hear a compliment all the way to the end.","deep,approval"],
+["sometimes the whole friendship starts with “are you going too?”","hopeful,friendship"],
+["i have a very detailed plan for what to do if this fails. i should probably make the other one.","quietly funny,ambition"],
+["a song can put the furniture back exactly where it was.","deep,memory"],
+["i wish i'd taken a picture of the room before we got any good.","bittersweet,beginnings"],
+["today i told the story without having to stop halfway through.","hopeful,change"],
+["i've spent whole evenings answering questions nobody asked me.","deep,uncertainty"],
+["turns out i can make a decision without calling a meeting in the group chat.","quietly funny,approval"],
+["there's still time to get really good at a hobby you haven't picked yet.","hopeful,time"],
+["i miss knowing which door to let myself in through.","bittersweet,belonging"],
+["“did you get home?” is a lovely way to stay with someone a little longer.","deep,friendship"],
+["the first person who ever asked me to teach them had no idea what that meant to me.","hopeful,ambition"],
+["i owe several of my best decisions to a very brief lapse in overthinking.","quietly funny,beginnings"],
+["i kept the blurry one. everybody's in it.","bittersweet,memory"],
+["i wonder how often i called it bad timing because i was scared.","deep,courage"],
+["i got to say “you were right about me” to someone who believed i could do it.","hopeful,gratitude"],
+["we can finish each other's sentences. mostly we interrupt.","quietly funny,friendship"],
+["i like who i am now. i wish a few people had met me a little later.","bittersweet,change"],
+["i know exactly how old i was when i wanted to be this age.","deep,time"],
+["i had no idea what came after the part i was afraid of. turns out i like it here.","hopeful,uncertainty"],
+["i've forgotten the entire argument and kept the recommendation for a good movie.","quietly funny,memory"],
+["there's a difference between being invited and being expected.","deep,belonging"],
+["back then we had to wait a whole week for the next episode. we'd spend it talking.","bittersweet,nostalgia"],
+["i'm starting to recognize a few faces. that's usually how it starts.","hopeful,beginnings"],
+["i liked my idea a lot more before i started imagining how i'd defend it.","deep,approval"],
+["i said yes before i could prepare a convincing excuse.","quietly funny,courage"],
+["we don't talk anymore and i still know exactly which part would make you laugh.","bittersweet,friendship"],
+["i forgot to be nervous about it today.","hopeful,change"],
+["somebody spent a lot of time teaching me what i now call common sense.","deep,gratitude"],
+["every year i remember a little less of the day and a little more of how i felt.","bittersweet,memory"],
+["i'd like to thank everyone who said “we'll figure it out” and then actually knew how.","quietly funny,uncertainty"],
+["my voice shook. they wrote down what i said.","hopeful,courage"],
+["it's strange how quickly a dream becomes a deadline.","deep,ambition"],
+["i didn't know the last summer we'd all be free would come so early.","bittersweet,time"],
+["we picked up halfway through a conversation we'd left alone for years.","hopeful,friendship"],
+["it took me three lessons to find out i'd been holding it upside down.","quietly funny,beginnings"],
+["i stopped needing them to understand why i left.","deep,change"],
+["a few months ago i needed directions. today i gave them.","hopeful,belonging"],
+["i wish i'd known how much work went into making those days feel easy.","bittersweet,gratitude"],
+["i can hear the exact way you used to say my name when you had good news.","deep,memory"],
+["i'm finally old enough to appreciate a cancelled plan and young enough to pretend i'm disappointed.","quietly funny,time"],
+["i was proud of it for a whole hour before i thought to tell anyone.","hopeful,approval"],
+["i miss the days when we made it just to show each other.","bittersweet,ambition"],
+["i knew i trusted you when i told you the good news while it was still a maybe.","deep,friendship"],
+["i've started making plans for next year again.","hopeful,tomorrow"],
+["some of the best advice i ever got was very annoying at the time.","quietly funny,gratitude"],
+["we went back years later and made a new memory there.","hopeful,nostalgia"],
+["i think i want to try again.","hopeful,beginnings"],
+["we had a last day as neighbors.","bittersweet,time"],
+["whose idea of enough was it?","deep,approval"],
+["i may have panicked a bit early.","quietly funny,uncertainty"],
+["they called back just to talk.","hopeful,friendship"],
+["i still count you in.","deep,memory"],
+["i outgrew my favorite excuse.","bittersweet,change"],
+["i get to do this again tomorrow.","hopeful,gratitude"]
 ];
-var EXTRA=0,ONPAGES=/\.github\.io$/.test(location.hostname);
+var LOVED=BANK.slice(0,9).map(function(row){return row[0]});
+var ONPAGES=/\.github\.io$/.test(location.hostname);
 function addLines(h){
   if(!Array.isArray(h))return;
   var have={};BANK.forEach(function(b){have[b[0].toLowerCase()]=1});
   h.forEach(function(b){
     if(!Array.isArray(b)||typeof b[0]!=="string")return;
     var t=b[0].trim();if(!t||have[t.toLowerCase()])return;
-    have[t.toLowerCase()]=1;BANK.push([t,typeof b[1]==="string"?b[1]:"observation",1]);EXTRA++;
+    var tags=String(b[1]||"").split(",");
+    if(!MOODS.includes(tags[0])||!TOPICS.includes(tags[1]))return;
+    have[t.toLowerCase()]=1;BANK.push([t,b[1]]);
   });
 }
 addLines(window.HOPE_LINES);
 // on the phone page: use the list saved last time right away, then fetch the fresh one without making the page wait
 if(ONPAGES){
-  try{addLines(JSON.parse(localStorage.getItem("hopefeed-lines")||"null"))}catch(e){}
+  try{addLines(JSON.parse(localStorage.getItem("hopefeed-lines-v2")||"null"))}catch(e){}
   try{fetch("https://gist.githubusercontent.com/vuesound/d36feb0a734e37b6abf5e6d7b4115ab2/raw/feed-lines-tagged.json?t="+Math.floor(Date.now()/600000))
     .then(function(r){if(!r.ok)throw 0;return r.json()})
-    .then(function(gj){if(!Array.isArray(gj))return;addLines(gj);try{localStorage.setItem("hopefeed-lines",JSON.stringify(gj))}catch(e){}})
+    .then(function(gj){if(!Array.isArray(gj))return;addLines(gj);try{localStorage.setItem("hopefeed-lines-v2",JSON.stringify(gj))}catch(e){}})
     .catch(function(){})}catch(e){}
 }
 var state={offline:false,queue:[],cur:null,items:[],col:null,sample:null,fetching:false,seen:{},last:null,dead:false,font:"inter",len:"any",view:"feed",bg:"valley",light:"local",weather:"changing"};
@@ -538,29 +578,75 @@ function typeIn(text){
   requestAnimationFrame(frame);
 }
 
+function tagsFor(text){
+  var row=BANK.find(function(b){return b[0]===text});
+  return row?row[1].split(","):[];
+}
 function weights(){
-  var w={},k;for(k in BASE)w[k]=BASE[k];
+  var w={};
+  TAGS.forEach(function(tag){w[tag]=50});
+  function learn(tags,delta){
+    tags.forEach(function(tag){if(TAGS.includes(tag))w[tag]+=delta});
+  }
   state.items.forEach(function(it,i){
-    var d=DELTA[it.status];if(!d)return;
-    var f=Math.pow(0.97,i);
-    (it.tags||[]).forEach(function(t){if(w[t]!==undefined)w[t]+=d*f});
+    learn(it.tags||[],(DELTA[it.status]||0)*Math.pow(.97,i));
   });
-  for(k in w)w[k]=Math.max(5,Math.min(100,w[k]));
+  saved.forEach(function(it,i){learn(it.tags||tagsFor(it.text),10*Math.pow(.97,i))});
+  TAGS.forEach(function(tag){w[tag]=Math.max(8,Math.min(96,w[tag]))});
   return w;
 }
 function score(c,w){
-  var t=(c.tags||[]).filter(function(x){return w[x]!==undefined});
-  if(!t.length)return 0.25;
-  var m=t.reduce(function(a,x){return a+w[x]},0)/t.length/100;
-  return m*m+0.02;
+  var tags=c.tags.filter(function(tag){return TAGS.includes(tag)});
+  if(!tags.length)return .27;
+  var mean=tags.reduce(function(sum,tag){return sum+w[tag]},0)/tags.length;
+  return .06+Math.pow(mean/100,2);
 }
+var relatedWords={
+  friends:"friend",friendship:"friend",buddy:"friend",memories:"memory",remember:"memory",remembered:"memory",
+  wish:"want",wished:"want",wanted:"want",hoping:"hope",plans:"plan",planning:"plan",
+  afraid:"fear",scared:"fear",nervous:"fear",began:"start",started:"start",beginning:"start",
+  years:"year",days:"day",months:"month",laughing:"laugh",laughed:"laugh",talking:"talk",talked:"talk"
+};
+function terms(text){
+  return new Set(text.toLowerCase().replace(/['’]s\b/g,"").match(/[a-z]{4,}/g)?.filter(function(word){
+    return !["that","with","this","what","they","your","when","from","have","were","been","just","will","about","would","there","them","than"].includes(word)
+  }).map(function(word){return relatedWords[word]||word})||[]);
+}
+function resembles(a,b){
+  var x=terms(a),y=terms(b),hits=0;
+  x.forEach(function(word){if(y.has(word))hits++});
+  return hits>=2&&hits/Math.min(x.size,y.size)>=.65;
+}
+function opening(text){return text.toLowerCase().split(/\s+/).slice(0,2).join(" ")}
 function pick(){
-  var w=weights(),pool=state.queue.filter(function(c){return !state.seen[c.text.toLowerCase()]&&(state.len==="any"||cat(c)===state.len)});
+  var pool=state.queue.filter(function(c){return !state.seen[c.text.toLowerCase()]&&(state.len==="any"||cat(c)===state.len)});
   if(!pool.length)return null;
-  var s=pool.reduce(function(a,c){return a+score(c,w)},0),r=Math.random()*s,ch=pool[pool.length-1];
-  for(var i=0;i<pool.length;i++){r-=score(pool[i],w);if(r<=0){ch=pool[i];break}}
-  state.queue=state.queue.filter(function(c){return c!==ch});
-  return ch;
+  var history=SHOWN.slice(-6).reverse().map(function(text){return {text:text,tags:tagsFor(text)}});
+  var w=weights();
+  // Reserve enough contrasting moods to separate the remaining lines.
+  var lastMood=history.length&&history[0].tags[0];
+  var counts=new Map();
+  pool.forEach(function(c){counts.set(c.tags[0],(counts.get(c.tags[0])||0)+1)});
+  var contrast=pool.filter(function(c){return c.tags[0]!==lastMood});
+  if(contrast.length){
+    var urgent=contrast.filter(function(c){return counts.get(c.tags[0])*2>=pool.length});
+    pool=urgent.length?urgent:contrast;
+  }
+  var ranked=pool.map(function(c){
+    var penalty=0;
+    history.forEach(function(last,i){
+      if(i<4&&c.tags[1]&&c.tags[1]===last.tags[1])penalty+=6-i;
+      if(i<3&&opening(c.text)===opening(last.text))penalty+=4-i;
+      if(resembles(c.text,last.text))penalty+=10;
+    });
+    return {line:c,penalty:penalty,weight:score(c,w)};
+  });
+  var best=Math.min.apply(null,ranked.map(function(r){return r.penalty}));
+  var choices=ranked.filter(function(r){return r.penalty===best});
+  var draw=Math.random()*choices.reduce(function(sum,r){return sum+r.weight},0);
+  var selected=choices.find(function(r){draw-=r.weight;return draw<=0})||choices[0];
+  state.queue=state.queue.filter(function(c){return c!==selected.line});
+  return selected.line;
 }
 function recent(status,n){return state.items.filter(function(i){return i.status===status}).slice(0,n).map(function(i){return i.text})}
 function list(a){return a.length?a.map(function(x){return "- "+x}).join("\n"):"- (none yet)"}
@@ -577,8 +663,9 @@ function buildPrompt(){
   "Lines they turned down (write less like these):\n"+list(recent("down",10))+"\n\n"+
   "Also avoid: cutesy slang, anything that sounds like how-do-you-do-fellow-kids, therapy-speak (\"you're allowed to rest\"), \"you got this\", \"believe in yourself\", generic quote-account lines, weird abstract instructions, hashtags, emoji, em dashes, and any mention of self-harm.\n\n"+
   "Do not repeat or lightly reword any of these:\n"+list(seen)+"\n\n"+
-  "Write 8 new, different tweets, all lowercase, in the same voice. "+lenRule()+" Tag each with 1 to 3 tags from this list only: "+TAGS.join(", ")+".\n\n"+
-  "Reply with JSON only, no other text: [{\"text\":\"...\",\"tags\":[\"deadpan\"]}]";
+  "Draft 100 candidates privately. Return only the 10 strongest distinct thoughts. Favor recognition over instruction. Vary openings, subjects and emotional angles. Reject paraphrases, dated references, productivity advice and forced jokes. "+lenRule()+
+  " Use exactly one mood ("+MOODS.join(", ")+") then one topic ("+TOPICS.join(", ")+").\n"+
+  "Reply with JSON only, no other text: [{\"text\":\"...\",\"tags\":[\"hopeful\",\"tomorrow\"]}]";
 }
 function parse(t){
   var a=t.indexOf("["),b=t.lastIndexOf("]");
@@ -586,33 +673,44 @@ function parse(t){
   var arr=JSON.parse(t.slice(a,b+1)),out=[];
   arr.forEach(function(o){
     if(!o||typeof o.text!=="string")return;
-    var x=o.text.trim();if(!x||x.length>220)return;
+    var x=o.text.trim();if(!x||x.length>140||out.length>=10)return;
+    if(out.some(function(line){return line.text===x||resembles(line.text,x)}))return;
+    if(BANK.some(function(row){return row[0]===x||resembles(row[0],x)}))return;
     var lw=x.toLowerCase().replace(/[^a-z' ]+$/,"").split(" ").pop();
     if(/^(a|an|the|and|but|or|so|then|just|to|of|in|on|at|for|with|that|it|its|is|was|my|your|i|if|when|while|because|as|from|by)$/.test(lw)&&!/[.!?]$/.test(x))return;
     var tg=Array.isArray(o.tags)?o.tags.filter(function(g){return TAGS.indexOf(g)>=0}):[];
-    out.push({text:x,tags:tg});
+    if(MOODS.includes(tg[0])&&TOPICS.includes(tg[1]))out.push({text:x,tags:tg});
   });
   return out;
 }
 var SHOWN=[];
-try{SHOWN=JSON.parse(localStorage.getItem("hopefeed-shown")||"[]")||[]}catch(e){SHOWN=[]}
+try{SHOWN=JSON.parse(localStorage.getItem("hopefeed-shown-v2")||"[]")||[]}catch(e){SHOWN=[]}
+if(!Array.isArray(SHOWN))SHOWN=[];
 function markShown(t){
   t=t.toLowerCase();
-  if(SHOWN.indexOf(t)<0)SHOWN.push(t);
-  try{localStorage.setItem("hopefeed-shown",JSON.stringify(SHOWN))}catch(e){}
+  SHOWN=SHOWN.filter(function(text){return text!==t});
+  SHOWN.push(t);
+  SHOWN=SHOWN.slice(-Math.max(100,BANK.length));
+  try{localStorage.setItem("hopefeed-shown-v2",JSON.stringify(SHOWN))}catch(e){}
 }
 function offlineFill(){
-  function fresh(){return BANK.filter(function(b){var k=b[0].toLowerCase();return !state.seen[k]&&SHOWN.indexOf(k)<0&&(state.len==="any"||cat({text:b[0]})===state.len)&&!state.queue.some(function(q){return q.text===b[0]})})}
-  var un=fresh();
-  if(un.length<6){
-    var keep=state.cur?[state.cur.text.toLowerCase()]:[];
-    SHOWN=keep;try{localStorage.setItem("hopefeed-shown",JSON.stringify(SHOWN))}catch(e){}
-    state.seen={};
-    state.items.forEach(function(i){if(i.status==="posted"||i.status==="down")state.seen[i.text.toLowerCase()]=1});
-    un=fresh();
+  // Cycle only the selected length. Respect posted and disliked lines across cycles.
+  var excluded=new Set(state.items.filter(function(it){return it.status==="posted"||it.status==="down"}).map(function(it){return it.text.toLowerCase()}));
+  var available=BANK.filter(function(row){
+    return !excluded.has(row[0].toLowerCase())&&(state.len==="any"||cat({text:row[0]})===state.len);
+  });
+  var fresh=available.filter(function(row){return !SHOWN.includes(row[0].toLowerCase())});
+  if(!fresh.length){
+    var keep=Math.min(6,Math.max(0,available.length-1));
+    var recent=keep?SHOWN.slice(-keep):[];
+    var eligible=new Set(available.map(function(row){return row[0].toLowerCase()}));
+    SHOWN=SHOWN.filter(function(text){return !eligible.has(text)||recent.includes(text)});
+    fresh=available.filter(function(row){return !SHOWN.includes(row[0].toLowerCase())});
   }
-  for(var i=un.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=un[i];un[i]=un[j];un[j]=t}
-  un.slice(0,12).forEach(function(b){state.queue.push({text:b[0],tags:b[1].split(",")})});
+  state.queue=fresh.map(function(row){
+    delete state.seen[row[0].toLowerCase()];
+    return {text:row[0],tags:row[1].split(",")};
+  });
 }
 function makeLocal(){
   var KEY="hopefeed-data",store={};
@@ -667,14 +765,15 @@ function fetchMore(){
 }
 function show(c){
 
-  state.cur=c;syncSaved();if(state.offline)markShown(c.text);txt.classList.remove("load");setMsg("");typeIn(c.text);if(optsEl.classList.contains("on"))syncFontSample();
+  state.cur=c;syncSaved();markShown(c.text);txt.classList.remove("load");setMsg("");typeIn(c.text);if(optsEl.classList.contains("on"))syncFontSample();
   var left=state.queue.filter(function(x){return state.len==="any"||cat(x)===state.len}).length;
-  if(left<3)fetchMore();
+  if(!state.offline&&left<3)fetchMore();
 }
 var prevs=[],fwds=[];
 function next(){
 
   if(state.cur){prevs.push(state.cur);if(prevs.length>30)prevs.shift()}
+  if(state.offline&&!fwds.length)offlineFill();
   var c=fwds.length?fwds.pop():pick();
   if(c){show(c);return}
   state.cur=null;syncSaved();syncFontSample();typeTok++;resetTxt();txt.classList.add("load");txt.textContent="thinking";
@@ -682,6 +781,7 @@ function next(){
   fetchMore().then(function(){
     var d=pick();
     if(d)show(d);
+    else if(state.offline){txt.classList.remove("load");txt.textContent="you’ve seen every available line. try another length in options."}
     else if(!state.dead){txt.classList.remove("load");txt.textContent=(window.matchMedia&&window.matchMedia("(hover: none)").matches)?"nothing came back. tap ↻ to try again.":"nothing came back. press ← to try again."}
     else{txt.classList.remove("load");txt.textContent="paused"}
   });
@@ -783,7 +883,7 @@ function chip(label,sel,cls,fam,fn){
   b.textContent=label;b.setAttribute("aria-pressed",String(sel));if(fam)b.style.fontFamily=fam;b.onclick=fn;return b;
 }
 function lab(t){var d=document.createElement("div");d.className="lab";d.textContent=t;return d}
-var SHAPE_TAGS=["flip","reply","what-if","three-then-turn","me-when","mirror","two-step","two-things"];
+
 function syncFontSample(){
   var sample=$("fontSample");
   if(!sample)return;
@@ -877,8 +977,8 @@ function renderOpts(){
   }
   optsEl.appendChild(lab("taste"));
   var tg=document.createElement("div");tg.className="taste";
-  var kinds=TAGS.filter(function(k){return SHAPE_TAGS.indexOf(k)<0}).sort(function(x,y){return w[y]-w[x]}),half=Math.ceil(kinds.length/2);
-  [kinds.slice(0,half),kinds.slice(half)].forEach(function(list){
+
+  [MOODS.concat(TOPICS.slice(0,4)),TOPICS.slice(4)].forEach(function(list){
     var col=document.createElement("div");
     list.forEach(function(k){
       var r=document.createElement("div");r.className="row";r.title=k+": "+Math.round(w[k]);
@@ -890,7 +990,7 @@ function renderOpts(){
     tg.appendChild(col);
   });
   optsEl.appendChild(tg);
-  var c=document.createElement("div");c.className="onote";c.textContent="less only turns a kind down, never off.";
+  var c=document.createElement("div");c.className="onote";c.textContent="saved, more and posted each shape your mix.";
   optsEl.appendChild(c);
 }
 var pastTab="saved",savedKey="hopefeed-bookmarks",saved=[];
@@ -912,18 +1012,18 @@ function syncSaved(){markButton($("bSave"),!!state.cur&&isSaved(state.cur.text))
 function toggleSaved(text){
   loadSavedLines();
   var remove=isSaved(text);
-  var updated=remove?saved.filter(function(item){return item.text!==text}):[{text:text,ts:Date.now()}].concat(saved);
+  var updated=remove?saved.filter(function(item){return item.text!==text}):[{text:text,ts:Date.now(),tags:state.cur&&state.cur.text===text?state.cur.tags:tagsFor(text)}].concat(saved);
   try{localStorage.setItem(savedKey,JSON.stringify(updated))}
   catch(e){toast("couldn’t save on this device");return false}
   saved=updated;
-  syncSaved();
+  syncSaved();renderOpts();
   toast(remove?"removed from saved":"saved in past");
   return true;
 }
 $("bSave").onclick=function(){if(state.cur&&!busy&&!sharePending)toggleSaved(state.cur.text)};
 window.addEventListener("storage",function(e){
   if(e.key!==savedKey&&e.key!==null)return;
-  loadSavedLines();syncSaved();
+  loadSavedLines();syncSaved();renderOpts();
   if(state.view==="past")renderPast();
 });
 
